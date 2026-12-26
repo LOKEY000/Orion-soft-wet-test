@@ -99,6 +99,10 @@ fun PreferencesScreen(model: LibraryViewModel, host: Host) {
     var path by remember { mutableStateOf(folder.path()) }
     var fontRevision by remember { mutableIntStateOf(0) }
     var removingFont by remember { mutableStateOf<String?>(null) }
+    var choosingTheme by remember { mutableStateOf(false) }
+    var look by remember { mutableStateOf(savedLook(context)) }
+    var wallpaper by remember { mutableStateOf(savedSoftWetWallpaper(context)) }
+    var bubbles by remember { mutableStateOf(savedSoftWetBubbles(context)) }
     val fonts = remember(fontRevision, model.packageRevision) { MidiManager.getSoundFontDir(context).listFiles().orEmpty().map { it.name }.sorted() }
 
     fun keepChannels(next: List<String>) {
@@ -118,6 +122,51 @@ fun PreferencesScreen(model: LibraryViewModel, host: Host) {
 
     PinnedPage(page, scrolled = { list.canScrollBackward }, header = { ScreenTitle("Orion settings", modifier = wide, onBack = { model.back() }) }) { inner ->
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = inner, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            item {
+                SettingsGroup("Look", wide) {
+                    SettingRow(
+                        "Theme",
+                        value = look.title,
+                        detail = look.description,
+                        icon = Icons.Palette,
+                        onClick = { choosingTheme = true },
+                    )
+                    if (look == OrionLook.SOFT_AND_WET) {
+                        Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconTile(Icons.Film)
+                                Spacer(Modifier.width(12.dp))
+                                Text("Stand wallpaper", color = Ink, style = MaterialTheme.typography.bodyLarge)
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Segmented(
+                                SoftWetWallpaper.entries.map { it.title },
+                                SoftWetWallpaper.entries.indexOf(wallpaper).coerceAtLeast(0),
+                                Modifier.fillMaxWidth(),
+                            ) { idx ->
+                                val picked = SoftWetWallpaper.entries[idx]
+                                wallpaper = picked
+                                chooseSoftWetWallpaper(context, picked)
+                            }
+                        }
+                        SettingRow(
+                            "Floating soap bubbles",
+                            detail = "Gentle refractive bubbles drifting across the Stand backdrop; tap to pop",
+                            icon = Icons.Drop,
+                            onClick = {
+                                bubbles = !bubbles
+                                chooseSoftWetBubbles(context, bubbles)
+                            },
+                            trailing = {
+                                Toggle(bubbles) {
+                                    bubbles = it
+                                    chooseSoftWetBubbles(context, it)
+                                }
+                            },
+                        )
+                    }
+                }
+            }
             item {
                 SettingsGroup("Language", wide) {
                     val own = Tr.choice.isEmpty()
@@ -287,6 +336,17 @@ fun PreferencesScreen(model: LibraryViewModel, host: Host) {
                 }
             }
         }
+    }
+    if (choosingTheme) ChoiceDialog(
+        "Theme",
+        OrionLook.entries.map { it to it.title },
+        look,
+        onDismiss = { choosingTheme = false },
+        detail = { it.description },
+    ) { picked ->
+        look = picked
+        chooseLook(context, picked)
+        choosingTheme = false
     }
     if (languages) GlassDialog("Language", { languages = false }) {
         // each language is written in its own letters, which is how a person finds theirs

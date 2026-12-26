@@ -218,7 +218,7 @@ private fun TopButtons(model: LibraryViewModel, game: Game, name: () -> Float, o
             game.name, Modifier.weight(1f).padding(horizontal = 12.dp).graphicsLayer { alpha = name() },
             color = Ink, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        RoundButton(if (game.info.favourite) Icons.Star else Icons.StarOutline, "Favourite", Modifier.padDown(), tint = if (game.info.favourite) Amber else Ink, onArt = true) { model.favourite(game) }
+        RoundButton(if (game.info.favourite) Icons.Star else Icons.StarOutline, "Favourite", Modifier.padDown(), tint = if (game.info.favourite) (if (SoftWetLook) SoftWetGold else Amber) else Ink, onArt = true) { model.favourite(game) }
         Spacer(Modifier.width(10.dp))
         RoundButton(Icons.More, "More", Modifier.padDown(), onArt = true) { onSheet(Sheet.MENU) }
     }
@@ -237,11 +237,14 @@ private fun Tall(model: LibraryViewModel, host: Host, game: Game, settings: Game
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().height(screen.stage)) {
-            // the art melts into solid black, so it has no lower edge and the sky's stars never lie on top of it
-            Box(Modifier.fillMaxSize().clipToBounds().background(Night).fadeOutBelow(0.5f)) {
-                // the picture follows the page more slowly than the text does
-                Stage(game, trailer, Modifier.fillMaxSize().graphicsLayer { translationY = scroll.value * 0.4f })
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x8C000000), 0.28f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color(0xB3000000))))
+            // the art melts into solid black (or the Soft & Wet Stand wallpaper when Soft & Wet is active)
+            val hasStageArt = game.hero != null || game.wide != null || game.cover != null || trailer != null
+            if (hasStageArt || !SoftWetLook) {
+                Box(Modifier.fillMaxSize().clipToBounds().then(if (SoftWetLook) Modifier else Modifier.background(Night)).fadeOutBelow(0.5f)) {
+                    // the picture follows the page more slowly than the text does
+                    Stage(game, trailer, Modifier.fillMaxSize().graphicsLayer { translationY = scroll.value * 0.4f })
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x8C000000), 0.28f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color(0xB3000000))))
+                }
             }
             Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 18.dp, end = 14.dp), verticalAlignment = Alignment.Bottom) {
                 // without a logo the name stands once, below
@@ -294,7 +297,7 @@ private fun Wide(model: LibraryViewModel, host: Host, game: Game, settings: Game
             Spacer(Modifier.width(14.dp))
             Column(Modifier.width(screen.side).fillMaxHeight()) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    RoundButton(if (game.info.favourite) Icons.Star else Icons.StarOutline, "Favourite", Modifier.padDown(), tint = if (game.info.favourite) Amber else Ink, onArt = true) { model.favourite(game) }
+                    RoundButton(if (game.info.favourite) Icons.Star else Icons.StarOutline, "Favourite", Modifier.padDown(), tint = if (game.info.favourite) (if (SoftWetLook) SoftWetGold else Amber) else Ink, onArt = true) { model.favourite(game) }
                     Spacer(Modifier.width(10.dp))
                     RoundButton(Icons.More, "More", Modifier.padDown(), onArt = true) { onSheet(Sheet.MENU) }
                 }

@@ -145,7 +145,15 @@ fun OrionApp(model: LibraryViewModel, host: Host) {
             }
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Night).onFocusChanged { Pad.anyFocus = it.hasFocus }.focusGroup()) {
+    val softWet = rememberSoftAndWetState()
+    val view = LocalView.current
+    BoxWithConstraints(
+        Modifier.fillMaxSize()
+            .background(Night)
+            .then(if (SoftWetLook && softWetBubblesEnabled()) Modifier.softAndWetPointer(softWet, view) else Modifier)
+            .onFocusChanged { Pad.anyFocus = it.hasFocus }
+            .focusGroup(),
+    ) {
         val screen = Screenful(maxWidth, maxHeight)
         val landscape = screen.sideways
         val direction = LocalLayoutDirection.current
@@ -162,7 +170,7 @@ fun OrionApp(model: LibraryViewModel, host: Host) {
             if (model.stack.size > 1) model.back() else model.tab = 0
         }
 
-        CompositionLocalProvider(LocalScreenful provides screen) {
+        CompositionLocalProvider(LocalScreenful provides screen, LocalSoftAndWet provides softWet) {
         // outside what the dock blurs, so that the moving sky does not make the blur work all the time
         OrionSky(Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().haze(haze)) {
@@ -207,6 +215,7 @@ fun OrionApp(model: LibraryViewModel, host: Host) {
         }
 
         Snowfall(model.snowfall, Modifier.fillMaxSize())
+        if (SoftWetLook) SoftAndWetForeground(softWet, softWetBubblesEnabled(), Modifier.fillMaxSize())
 
         AnimatedVisibility(
             model.stack.last() == Screen.Home,
@@ -279,7 +288,11 @@ private fun Dock(selected: Int, landscape: Boolean, haze: HazeState, onTab: (Int
         Box(Modifier.onFocusChanged { Pad.dockFocus = it.hasFocus }.focusGroup().frosted(haze, shape).padding(if (small) 4.dp else 5.dp)) {
             Box(
                 Modifier.offset(x = if (landscape) 0.dp else at, y = if (landscape) at else 0.dp)
-                    .size(step).clip(CircleShape).background(Color(0x30FFFFFF)),
+                    .size(step).clip(CircleShape)
+                    .then(
+                        if (SoftWetLook) Modifier.background(SoftWetPalette.Aqua.copy(alpha = 0.20f)).glassEdge(CircleShape)
+                        else Modifier.background(Color(0x30FFFFFF)),
+                    ),
             )
             val choose = { i: Int -> if (i != selected) Feel.play(view, Feel.Cue.SELECT); onTab(i) }
             if (landscape) Column { items.forEachIndexed { i, (icon, label) -> DockItem(icon, label, i == selected, step) { choose(i) } } }
@@ -291,7 +304,8 @@ private fun Dock(selected: Int, landscape: Boolean, haze: HazeState, onTab: (Int
     fun add() {
         Box(
             Modifier.pressable(scale = 0.88f, onClick = onAdd).size(step + 4.dp)
-                .shadow(18.dp, CircleShape, spotColor = AmberDeep, ambientColor = AmberDeep).clip(CircleShape).background(AccentBrush),
+                .shadow(18.dp, CircleShape, spotColor = AmberDeep, ambientColor = AmberDeep).clip(CircleShape).background(AccentBrush)
+                .then(if (SoftWetLook) Modifier.glassEdge(CircleShape) else Modifier),
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Plus, "Add a game", Modifier.size(25.dp), tint = OnAmber) }
     }

@@ -117,6 +117,7 @@ class LibraryActivity : ComponentActivity(), Host {
         val window = if (BuildConfig.BUILD_TYPE != "release") intent.getStringExtra("orionWindow")?.split('x')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 } else null
         if (window != null) requestedOrientation = if (window[0] > window[1]) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
         if (BuildConfig.BUILD_TYPE != "release") model.padTo = intent.getIntExtra("orionManyGames", 0)
+        initializeLook(this)
 
         setContent {
             OrionTheme {

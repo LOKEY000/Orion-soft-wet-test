@@ -241,6 +241,10 @@ private fun DrawScope.constellation(time: Long, seconds: Double, observer: Astro
 /** The sky behind every screen. It moves only while it is on the screen, thirty times a second. */
 @Composable
 fun OrionSky(modifier: Modifier = Modifier) {
+    if (SoftWetLook) {
+        SoftAndWetBackdrop(LocalSoftAndWet.current, activeSoftWetWallpaper(), modifier)
+        return
+    }
     val context = LocalContext.current
     val observer = remember { Astronomy.observer() }
     // a phone with animations turned off gets the sky at rest
@@ -308,7 +312,15 @@ fun orionNext(time: Long, observer: Astronomy.Observer, rising: Boolean): Long? 
 }
 
 /** The sky at rest, as a background that is drawn once. */
-fun Modifier.nightSky(): Modifier = backdrop().drawWithCache {
-    val observer = Astronomy.observer()
-    onDrawBehind { constellation(System.currentTimeMillis(), -1.0, observer) }
+fun Modifier.nightSky(): Modifier {
+    if (SoftWetLook) {
+        val wp = activeSoftWetWallpaper()
+        return drawWithCache {
+            onDrawBehind { drawSoftWetNightSky(wp) }
+        }
+    }
+    return backdrop().drawWithCache {
+        val observer = Astronomy.observer()
+        onDrawBehind { constellation(System.currentTimeMillis(), -1.0, observer) }
+    }
 }

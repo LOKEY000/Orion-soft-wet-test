@@ -124,29 +124,99 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.preference.PreferenceManager
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeChild
 
-/** True black: the screen's pixels are off wherever nothing is. */
-val Night = Color(0xFF000000)
-val Amber = Color(0xFFFFAD66)
-val AmberLight = Color(0xFFFFD093)
-val AmberDeep = Color(0xFFFF9747)
-val OnAmber = Color(0xFF241204)
-val Ink = Color(0xFFF5F5F7)
-val InkSoft = Color(0xADEBEBF0)
-val InkFaint = Color(0x75EBEBF0)
+const val ORION_LOOK_PREFERENCE = "orion_look"
+const val SOFT_WET_WALLPAPER_PREFERENCE = "orion_soft_wet_wallpaper"
+const val SOFT_WET_BUBBLES_PREFERENCE = "orion_soft_wet_bubbles"
+
+enum class OrionLook(val key: String, val title: String, val description: String) {
+    ORION("orion", "Orion", "Orion's classic dark night sky and amber glass"),
+    SOFT_AND_WET("soft_wet", "Soft & Wet", "Obsidian & Coastal Stand wallpaper, frosted sea-teal glass, and floating soap bubbles");
+
+    companion object {
+        fun fromKey(key: String?): OrionLook = entries.firstOrNull { it.key == key } ?: ORION
+    }
+}
+
+enum class SoftWetWallpaper(val key: String, val title: String) {
+    OBSIDIAN("obsidian", "Obsidian"),
+    COASTAL("coastal", "Coastal");
+
+    companion object {
+        fun fromKey(key: String?): SoftWetWallpaper = entries.firstOrNull { it.key == key } ?: OBSIDIAN
+    }
+}
+
+private val activeLook = mutableStateOf(OrionLook.ORION)
+private val activeWallpaper = mutableStateOf(SoftWetWallpaper.OBSIDIAN)
+private val activeBubbles = mutableStateOf(true)
+
+private val isSoftWet get() = activeLook.value == OrionLook.SOFT_AND_WET
+val SoftWetLook: Boolean get() = isSoftWet
+val SoftWetGold: Color get() = SoftWetPalette.Gold
+internal fun activeSoftWetWallpaper(): SoftWetWallpaper = activeWallpaper.value
+internal fun softWetBubblesEnabled(): Boolean = activeBubbles.value
+
+fun savedLook(context: android.content.Context): OrionLook = OrionLook.fromKey(
+    PreferenceManager.getDefaultSharedPreferences(context).getString(ORION_LOOK_PREFERENCE, null),
+)
+
+fun savedSoftWetWallpaper(context: android.content.Context): SoftWetWallpaper = SoftWetWallpaper.fromKey(
+    PreferenceManager.getDefaultSharedPreferences(context).getString(SOFT_WET_WALLPAPER_PREFERENCE, null),
+)
+
+fun savedSoftWetBubbles(context: android.content.Context): Boolean =
+    PreferenceManager.getDefaultSharedPreferences(context).getBoolean(SOFT_WET_BUBBLES_PREFERENCE, true)
+
+fun initializeLook(context: android.content.Context) {
+    activeLook.value = savedLook(context)
+    activeWallpaper.value = savedSoftWetWallpaper(context)
+    activeBubbles.value = savedSoftWetBubbles(context)
+}
+
+fun chooseLook(context: android.content.Context, look: OrionLook) {
+    activeLook.value = look
+    PreferenceManager.getDefaultSharedPreferences(context).edit().putString(ORION_LOOK_PREFERENCE, look.key).apply()
+}
+
+fun chooseSoftWetWallpaper(context: android.content.Context, wallpaper: SoftWetWallpaper) {
+    activeWallpaper.value = wallpaper
+    PreferenceManager.getDefaultSharedPreferences(context).edit().putString(SOFT_WET_WALLPAPER_PREFERENCE, wallpaper.key).apply()
+}
+
+fun chooseSoftWetBubbles(context: android.content.Context, enabled: Boolean) {
+    activeBubbles.value = enabled
+    PreferenceManager.getDefaultSharedPreferences(context).edit().putBoolean(SOFT_WET_BUBBLES_PREFERENCE, enabled).apply()
+}
+
+/** True black for Orion; deep abyssal coastal slate for Soft & Wet. */
+val Night: Color get() = if (isSoftWet) {
+    if (activeWallpaper.value == SoftWetWallpaper.COASTAL) SoftWetPalette.CoastalNight else SoftWetPalette.Night
+} else Color(0xFF000000)
+val Amber: Color get() = if (isSoftWet) SoftWetPalette.Aqua else Color(0xFFFFAD66)
+val AmberLight: Color get() = if (isSoftWet) SoftWetPalette.AquaLight else Color(0xFFFFD093)
+val AmberDeep: Color get() = if (isSoftWet) SoftWetPalette.AquaDeep else Color(0xFFFF9747)
+val OnAmber: Color get() = if (isSoftWet) SoftWetPalette.DeepInk else Color(0xFF241204)
+val Ink: Color get() = if (isSoftWet) SoftWetPalette.Ink else Color(0xFFF5F5F7)
+val InkSoft: Color get() = if (isSoftWet) SoftWetPalette.InkSoft else Color(0xADEBEBF0)
+val InkFaint: Color get() = if (isSoftWet) SoftWetPalette.InkFaint else Color(0x75EBEBF0)
 val Danger = Color(0xFFFF7B72)
 
-val AccentBrush = Brush.verticalGradient(listOf(AmberLight, AmberDeep))
+val AccentBrush get() = if (isSoftWet) SoftWetPalette.AccentBrush else DefaultAccentBrush
+private val DefaultAccentBrush = Brush.verticalGradient(listOf(Color(0xFFFFD093), Color(0xFFFF9747)))
 /** Solid sheets: dialogs, the add panel, messages. */
-val SheetFill = Color(0xFF121214)
+val SheetFill: Color get() = if (isSoftWet) SoftWetPalette.SheetFill else Color(0xFF121214)
 /** The in-game menu's glass: 62 % of its dark backing. */
-private val ThinFill = Color(0x9E101218)
-private val GlassFill = Brush.verticalGradient(listOf(Color(0x1AFFFFFF), Color(0x0CFFFFFF)))
-private val GlassEdge = Brush.verticalGradient(listOf(Color(0x38FFFFFF), Color(0x0DFFFFFF), Color(0x17FFFFFF)))
+private val ThinFill get() = if (isSoftWet) SoftWetPalette.ThinFill else Color(0x9E101218)
+private val GlassFill get() = if (isSoftWet) SoftWetPalette.GlassFill else DefaultGlassFill
+private val GlassEdge get() = if (isSoftWet) SoftWetPalette.Edge else DefaultGlassEdge
+private val DefaultGlassFill = Brush.verticalGradient(listOf(Color(0x1AFFFFFF), Color(0x0CFFFFFF)))
+private val DefaultGlassEdge = Brush.verticalGradient(listOf(Color(0x38FFFFFF), Color(0x0DFFFFFF), Color(0x17FFFFFF)))
 
 /** The Material text styles in Inter, the face of the on-screen controls. */
 @OptIn(ExperimentalTextApi::class)
@@ -171,7 +241,7 @@ fun OrionTheme(content: @Composable () -> Unit) {
     val assets = LocalContext.current.assets
     val base = remember { inter(assets) }
     // the language decides which way the screen reads, so Arabic and Persian mirror
-    CompositionLocalProvider(LocalLayoutDirection provides Tr.direction) {
+    CompositionLocalProvider(LocalLayoutDirection provides Tr.direction, LocalCard provides CardBase) {
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = Amber, onPrimary = OnAmber, background = Night, onBackground = Ink, surface = Night, onSurface = Ink,
@@ -194,13 +264,13 @@ fun OrionTheme(content: @Composable () -> Unit) {
 }
 
 /** What a pane is made of: solid enough that no star of the sky shows through behind its words. */
-private val CardBase = Color(0xF20A0A0C)
+private val CardBase: Color get() = if (isSoftWet) SoftWetPalette.CardBase else Color(0xF20A0A0C)
 
 /** The cards' own backing; a page that lays them over a picture asks for a thinner one. */
-val LocalCard = compositionLocalOf { CardBase }
+val LocalCard = compositionLocalOf<Color> { Color(0xF20A0A0C) }
 
 /** Keeps words that stand on the open sky readable when a star passes behind them. */
-val Halo = Shadow(Night, Offset.Zero, 16f)
+val Halo get() = Shadow(Night, Offset.Zero, 16f)
 
 /** Dialogs opened over a running game (the layout editor) are thin glass the game shows through, and do not darken it. */
 val LocalThinDialogs = compositionLocalOf { false }
@@ -209,15 +279,26 @@ val LocalThinDialogs = compositionLocalOf { false }
 val LocalBare = compositionLocalOf { false }
 
 /** A pane of glass without blur: cheap enough for every card in a scrolling list. [base] lies beneath the glass. */
-fun Modifier.glass(shape: Shape = RoundedCornerShape(24.dp), base: Color = CardBase): Modifier =
-    clip(shape).background(base).background(GlassFill).border(1.dp, GlassEdge, shape)
+fun Modifier.glass(shape: Shape = RoundedCornerShape(24.dp), base: Color = CardBase): Modifier {
+    val surface = if (isSoftWet && base.alpha >= 0.9f) SoftWetPalette.CardBase else base
+    return clip(shape).background(surface).background(GlassFill).border(1.dp, GlassEdge, shape)
+}
 
 fun Modifier.glassEdge(shape: Shape): Modifier = border(1.dp, GlassEdge, shape)
 
 /** A floating pane that blurs what passes behind it (Android 12 and later; a darker tint before). */
 fun Modifier.frosted(state: HazeState, shape: Shape): Modifier = shadow(18.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
     .clip(shape)
-    .hazeChild(state, shape, HazeStyle(backgroundColor = Night, tints = listOf(HazeTint(Color(0x8A121214))), blurRadius = 30.dp, noiseFactor = 0.03f))
+    .hazeChild(
+        state,
+        shape,
+        HazeStyle(
+            backgroundColor = Night,
+            tints = listOf(HazeTint(if (isSoftWet) Color(0x9E071622) else Color(0x8A121214))),
+            blurRadius = 30.dp,
+            noiseFactor = 0.03f,
+        ),
+    )
     .background(GlassFill)
     .border(1.dp, GlassEdge, shape)
 
@@ -465,7 +546,9 @@ fun SettingRow(
 /** The small square an icon sits in; lit amber where a game keeps its own value. */
 @Composable
 fun IconTile(icon: ImageVector, lit: Boolean = false, modifier: Modifier = Modifier) {
-    Box(modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(if (lit) Color(0x38FFAD66) else Color(0x14FFFFFF)), contentAlignment = Alignment.Center) {
+    val litBg = if (isSoftWet) SoftWetPalette.Aqua.copy(alpha = 0.22f) else Color(0x38FFAD66)
+    val idleBg = if (isSoftWet) Color(0x1E9EE6F4) else Color(0x14FFFFFF)
+    Box(modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(if (lit) litBg else idleBg), contentAlignment = Alignment.Center) {
         Icon(icon, null, Modifier.size(18.dp), tint = if (lit) Amber else InkSoft)
     }
 }
@@ -526,10 +609,27 @@ private fun NameAndValue(title: String, value: String?, detail: String?, variabl
 fun SettingsGroup(title: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val bare = LocalBare.current
     Column(modifier.fillMaxWidth()) {
-        if (title != null) Text(
-            com.orion.emu.i18n.Tr.t(title).uppercase(), Modifier.padding(start = if (bare) 6.dp else 16.dp, bottom = if (bare) 2.dp else 6.dp),
-            color = if (bare) InkSoft else InkFaint, style = MaterialTheme.typography.labelMedium.copy(shadow = Halo),
-        )
+        if (title != null) {
+            if (isSoftWet && !bare) {
+                Row(
+                    Modifier.padding(start = 12.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SoftWetStarMark(Modifier.size(13.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        com.orion.emu.i18n.Tr.t(title).uppercase(),
+                        color = InkSoft,
+                        style = MaterialTheme.typography.labelMedium.copy(shadow = Halo),
+                    )
+                }
+            } else {
+                Text(
+                    com.orion.emu.i18n.Tr.t(title).uppercase(), Modifier.padding(start = if (bare) 6.dp else 16.dp, bottom = if (bare) 2.dp else 6.dp),
+                    color = if (bare) InkSoft else InkFaint, style = MaterialTheme.typography.labelMedium.copy(shadow = Halo),
+                )
+            }
+        }
         val card = if (bare) Modifier else Modifier.glass(RoundedCornerShape(20.dp), LocalCard.current).padding(vertical = 3.dp)
         Column(Modifier.fillMaxWidth().then(card), content = content)
     }
@@ -724,7 +824,7 @@ fun GlassSlider(
         thumb = { Box(Modifier.size(20.dp).shadow(4.dp, CircleShape).clip(CircleShape).background(Color.White)) },
         track = {
             Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(Color(0x33FFFFFF))) {
-                Box(Modifier.fillMaxWidth(part).fillMaxHeight().background(AmberDeep))
+                Box(Modifier.fillMaxWidth(part).fillMaxHeight().background(AccentBrush))
             }
         },
     )
