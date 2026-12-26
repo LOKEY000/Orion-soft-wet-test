@@ -2,6 +2,8 @@ name: Test build
 
 # Manual test build: needs no secrets. The APK installs next to the real Orion (package com.orion.emu.lab).
 on:
+  push:
+    branches: [ "soft-wet-theme" ]
   workflow_dispatch:
 
 permissions:
