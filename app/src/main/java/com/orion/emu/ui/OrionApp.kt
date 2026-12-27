@@ -241,6 +241,28 @@ fun OrionApp(model: LibraryViewModel, host: Host) {
         // and the controller hints, and never over a title or a header
         Message(model, Modifier.align(Alignment.BottomCenter), lift = (if (onDock) 92.dp else 16.dp) + if (Pad.active) 44.dp else 0.dp)
         UpdateDialogs(model, host)
+        val guideProgress = FeatureGuideCatalog.current(appContext)
+        WhatsNewSheet(
+            visible = model.showWhatsNew && model.install == null,
+            progress = guideProgress,
+            onToggleFeature = { feature ->
+                FeatureGuideCatalog.checkFeature(appContext, feature.id)
+            },
+            onOpenFeature = { feature ->
+                FeatureGuideCatalog.checkFeature(appContext, feature.id)
+                FeatureGuideCatalog.closeAndMaybeFinish(appContext)
+                model.showWhatsNew = false
+                model.openFeature(feature.target)
+            },
+            onCompleteGuide = {
+                FeatureGuideCatalog.dismiss(appContext)
+                model.showWhatsNew = false
+            },
+            onDismiss = {
+                FeatureGuideCatalog.closeAndMaybeFinish(appContext)
+                model.showWhatsNew = false
+            },
+        )
         ConnectionWatch(model)
         Moving(model)
         Working(model.working)

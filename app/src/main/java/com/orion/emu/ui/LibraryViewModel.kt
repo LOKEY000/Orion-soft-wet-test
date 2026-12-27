@@ -1074,6 +1074,31 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch { GameMoves.ended.drop(1).collect { refresh() } }
     }
 
+    var showWhatsNew by mutableStateOf(false)
+    var targetPreferenceGroup by mutableStateOf<Int?>(null)
+        private set
+
+    fun consumePreferenceTarget(): Int? = targetPreferenceGroup.also { targetPreferenceGroup = null }
+
+    fun openFeature(target: FeatureTarget) {
+        when (target) {
+            FeatureTarget.MLD3D -> {
+                val container = containers.firstOrNull()
+                if (container != null) open(Screen.Configure(container.id, section = "DIRECT3D"))
+                else open(Screen.Containers)
+            }
+            FeatureTarget.SOFT_AND_WET -> {
+                targetPreferenceGroup = 3
+                open(Screen.Preferences)
+            }
+            FeatureTarget.BACKUP_ZIP -> open(Screen.Backup)
+            FeatureTarget.RECORDING -> {
+                targetPreferenceGroup = 4
+                open(Screen.Preferences)
+            }
+        }
+    }
+
     fun open(screen: Screen) {
         if (stack.last() != screen) stack.add(screen)
     }

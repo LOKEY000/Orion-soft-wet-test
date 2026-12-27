@@ -238,6 +238,13 @@ fun LibraryScreen(model: LibraryViewModel, host: Host, landscape: Boolean, paddi
             val tally = all?.let { if ((searching && term.isNotBlank()) || model.show != LibraryShow.ALL || model.tag != null || model.collection != null) "${shown.size} of ${it.size}" else it.size.toString() }
             ScreenTitle("Library", tally = tally.takeUnless { screen.tiny }) {
                 if (oneLine) Segmented(SHELVES, model.shelf, Modifier.width(340.dp), choose)
+                val guideProgress = FeatureGuideCatalog.current(context)
+                if (!guideProgress.dismissed) {
+                    val remaining = (FeatureGuideCatalog.features.size - guideProgress.checkedIds.size).coerceAtLeast(0)
+                    WhatsNewButton(remaining) {
+                        model.showWhatsNew = true
+                    }
+                }
                 RoundButton(if (searching) Icons.Close else Icons.Search, "Search", onClick = {
                     searching = !searching
                     if (!searching) term = ""

@@ -119,6 +119,10 @@ fun PreferencesScreen(model: LibraryViewModel, host: Host) {
     }
 
     val list = rememberLazyListState()
+    androidx.compose.runtime.LaunchedEffect(model.targetPreferenceGroup) {
+        val target = model.consumePreferenceTarget()
+        if (target != null) list.animateScrollToItem(target)
+    }
     val screen = LocalScreenful.current
     val safe = WindowInsets.safeDrawing.asPaddingValues()
     val direction = LocalLayoutDirection.current
